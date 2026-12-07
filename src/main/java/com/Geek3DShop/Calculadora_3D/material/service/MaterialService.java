@@ -8,13 +8,11 @@ import com.Geek3DShop.Calculadora_3D.material.entity.Material;
 import com.Geek3DShop.Calculadora_3D.material.repository.MaterialRepository;
 import com.Geek3DShop.Calculadora_3D.shared.exception.ResourceAlreadyExistsException;
 import com.Geek3DShop.Calculadora_3D.shared.exception.ResourceNotFoundException;
-
 import com.Geek3DShop.Calculadora_3D.usuario.entity.Usuario;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
-import java.util.Optional;
 import java.util.UUID;
 
 @Service
@@ -30,21 +28,9 @@ public class MaterialService {
 
     @Transactional
     public MaterialResponseDto createMaterial(Usuario usuario, CreateMaterialRequestDto materialDto) {
-        Optional<Material> material = materialRepository.findByUsuarioAndNomeIgnoreCase(usuario, materialDto.nome());
+        boolean materialAlreadyExists = materialRepository.existsByUsuarioAndNomeIgnoreCaseAndDeletedFalse(usuario, materialDto.nome());
 
-        if (material.isPresent()) {
-            Material materialFound = material.get();
-
-            if (materialFound.isDeleted()) {
-                materialFound.setNome(materialDto.nome());
-                materialFound.setActive(true);
-                materialFound.setDeleted(false);
-
-                materialRepository.save(materialFound);
-
-                return MaterialResponseDto.from(materialFound);
-            }
-
+        if (materialAlreadyExists) {
             throw new ResourceAlreadyExistsException("Material: " + materialDto.nome() + " já está cadastrado");
         }
 
@@ -65,9 +51,11 @@ public class MaterialService {
                 () -> new ResourceNotFoundException("Material: " + uuid + " não encontrado")
         );
 
-        materialRepository.findByNomeIgnoreCaseAndUsuarioAndUuidNot(materialDto.nome(), usuario, uuid).ifPresent(_ -> {
+        boolean materialAlreadyExists = materialRepository.existsByNomeIgnoreCaseAndDeletedFalseAndUsuarioAndUuidNot(materialDto.nome(), usuario, uuid);
+
+        if (materialAlreadyExists) {
             throw new ResourceAlreadyExistsException("Material: " + materialDto.nome() + " já está cadastrado");
-        });
+        }
 
         material.setNome(materialDto.nome());
 

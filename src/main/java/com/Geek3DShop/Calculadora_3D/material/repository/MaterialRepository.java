@@ -14,9 +14,9 @@ public interface MaterialRepository extends JpaRepository<Material, Integer> {
 
     Optional<Material> findByUuidAndUsuarioAndActiveTrueAndDeletedFalse(UUID uuid, Usuario usuario);
 
-    Optional<Material> findByUsuarioAndNomeIgnoreCase(Usuario usuario, String nome);
+    boolean existsByUsuarioAndNomeIgnoreCaseAndDeletedFalse(Usuario usuario, String nome);
 
-    Optional<Material> findByNomeIgnoreCaseAndUsuarioAndUuidNot(String nome, Usuario usuario, UUID uuid);
+    boolean existsByNomeIgnoreCaseAndDeletedFalseAndUsuarioAndUuidNot(String nome, Usuario usuario, UUID uuid);
 
     List<Material> findByUsuarioAndActiveTrueAndDeletedFalseOrderByNomeAsc(Usuario usuario);
 }
