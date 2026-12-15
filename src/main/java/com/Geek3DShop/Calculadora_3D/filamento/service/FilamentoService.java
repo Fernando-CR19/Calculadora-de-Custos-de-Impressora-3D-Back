@@ -9,13 +9,11 @@ import com.Geek3DShop.Calculadora_3D.material.entity.Material;
 import com.Geek3DShop.Calculadora_3D.material.repository.MaterialRepository;
 import com.Geek3DShop.Calculadora_3D.shared.exception.ResourceAlreadyExistsException;
 import com.Geek3DShop.Calculadora_3D.shared.exception.ResourceNotFoundException;
-
 import com.Geek3DShop.Calculadora_3D.usuario.entity.Usuario;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
-import java.util.Optional;
 import java.util.UUID;
 
 @Service
@@ -34,23 +32,8 @@ public class FilamentoService {
                 () -> new ResourceNotFoundException("Material: " + filamentoDto.uuidMaterial() + " não encontrado")
         );
 
-        Optional<Filamento> filamento = filamentoRepository.findByMaterialIdAndCorIgnoreCase(material.getId(), filamentoDto.cor());
-
-        if (filamento.isPresent()) {
-            Filamento filamentoFound = filamento.get();
-
-            if (filamentoFound.isDeleted()) {
-                filamentoFound.setCor(filamentoDto.cor());
-                filamentoFound.setPrecoKg(filamentoDto.precoKg());
-                filamentoFound.setActive(true);
-                filamentoFound.setDeleted(false);
-
-                filamentoRepository.save(filamentoFound);
-
-                return FilamentoResponseDto.from(filamentoFound);
-            }
-
-            throw new ResourceAlreadyExistsException("Filamento: " + material.getNome() + " cor: " + filamentoDto.cor() + " já existe");
+        if (filamentoRepository.existsByMaterialAndCorIgnoreCaseAndDeletedFalse(material, filamentoDto.cor())) {
+            throw new ResourceAlreadyExistsException("Já existe um filamento: " + filamentoDto.cor() + " de " + material.getNome() + ".");
         }
 
         var entity = new Filamento(usuario, filamentoDto.cor(), filamentoDto.precoKg(), material);
@@ -74,9 +57,9 @@ public class FilamentoService {
                 () -> new ResourceNotFoundException("Material: " + filamentoDto.uuidMaterial() + " não encontrado")
         );
 
-        filamentoRepository.findByCorIgnoreCaseAndMaterialUuidAndUuidNot(filamentoDto.cor(), material.getUuid(), uuid).ifPresent(_ -> {
-            throw new ResourceAlreadyExistsException("Filamento: " + filamentoDto.cor() + " material: " + material.getNome() + " já existe");
-        });
+        if (filamentoRepository.existsByMaterialAndCorIgnoreCaseAndDeletedFalseAndUuidNot(material, filamentoDto.cor(), uuid)) {
+            throw new ResourceAlreadyExistsException("Já existe um filamento: " + filamentoDto.cor() + " de " + material.getNome() + ".");
+        }
 
         filamento.setCor(filamentoDto.cor());
         filamento.setPrecoKg(filamentoDto.precoKg());
