@@ -12,7 +12,6 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
-import java.util.Optional;
 import java.util.UUID;
 
 @Service
@@ -25,25 +24,10 @@ public class ImpressoraService {
 
     @Transactional
     public ImpressoraResponseDto createImpressora(Usuario usuario, CreateImpressoraRequestDto impressoraRequestDto) {
-        Optional<Impressora> impressora = impressoraRepository.findByUsuarioAndNomeIgnoreCase(usuario, impressoraRequestDto.nome());
+        boolean impressoraAlreadyExists = impressoraRepository.existsByUsuarioAndNomeIgnoreCaseAndDeletedFalse(usuario, impressoraRequestDto.nome());
 
-        if (impressora.isPresent()) {
-            Impressora impressoraFound = impressora.get();
-
-            if (impressoraFound.isDeleted()) {
-                impressoraFound.setActive(true);
-                impressoraFound.setDeleted(false);
-                impressoraFound.setNome(impressoraRequestDto.nome());
-                impressoraFound.setCustoAquisicao(impressoraRequestDto.custoAquisicao());
-                impressoraFound.setVidaUtilHoras(impressoraRequestDto.vidaUtilHoras());
-                impressoraFound.setPotenciaMediaAmsW(impressoraRequestDto.potenciaMediaAmsW());
-
-                impressoraRepository.save(impressoraFound);
-
-                return ImpressoraResponseDto.from(impressoraFound);
-            }
-
-            throw new ResourceAlreadyExistsException("A impressora: " + impressoraRequestDto.nome() + " já está cadastrada");
+        if (impressoraAlreadyExists) {
+            throw new ResourceAlreadyExistsException("A impressora: " + impressoraRequestDto.nome() + " já está cadastrada.");
         }
 
         var entity = Impressora.builder()
@@ -71,9 +55,11 @@ public class ImpressoraService {
                 () -> new ResourceNotFoundException("Impressora: " + uuid + " não foi encontrada")
         );
 
-        impressoraRepository.findByUsuarioAndNomeIgnoreCaseAndUuidNot(usuario, updateImpressoraDto.nome(), uuid).ifPresent(_ -> {
-            throw new ResourceAlreadyExistsException("Impressora: " + updateImpressoraDto.nome() + " já está cadastrada");
-        });
+        boolean impressoraAlreadyExists = impressoraRepository.existsByUsuarioAndNomeIgnoreCaseAndUuidNotAndDeletedFalse(usuario, updateImpressoraDto.nome(), uuid);
+
+        if (impressoraAlreadyExists) {
+            throw new ResourceAlreadyExistsException("A impressora: " + updateImpressoraDto.nome() + " já está cadastrada.");
+        }
 
         impressora.setNome(updateImpressoraDto.nome());
         impressora.setCustoAquisicao(updateImpressoraDto.custoAquisicao());
@@ -88,14 +74,12 @@ public class ImpressoraService {
     @Transactional
     public void deleteImpressora(Usuario usuario, UUID uuid) {
         Impressora impressora = impressoraRepository.findByUsuarioAndUuidAndActiveTrueAndDeletedFalse(usuario, uuid).orElseThrow(
-            () -> new ResourceNotFoundException("Impressora: " + uuid + " não foi encontrada")
+                () -> new ResourceNotFoundException("Impressora: " + uuid + " não foi encontrada")
         );
 
         impressora.setActive(false);
         impressora.setDeleted(true);
 
         impressoraRepository.save(impressora);
-
-        // As potências não são apagadas, para o caso de uma impressora ser reativada, elas voltarem juntas
     }
 }
