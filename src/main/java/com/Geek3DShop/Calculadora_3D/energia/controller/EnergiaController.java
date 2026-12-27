@@ -5,6 +5,7 @@ import com.Geek3DShop.Calculadora_3D.energia.dto.EnergiaResponseDto;
 import com.Geek3DShop.Calculadora_3D.energia.service.EnergiaService;
 import com.Geek3DShop.Calculadora_3D.usuario.entity.Usuario;
 import jakarta.validation.Valid;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
@@ -23,7 +24,7 @@ public class EnergiaController {
     }
 
     @GetMapping
-    public EnergiaResponseDto getEnergia(@AuthenticationPrincipal Usuario usuario) {
-        return energiaService.getEnergia(usuario);
+    public ResponseEntity<EnergiaResponseDto> getEnergia(@AuthenticationPrincipal Usuario usuario) {
+        return energiaService.getEnergia(usuario).map(ResponseEntity::ok).orElseGet(() -> ResponseEntity.noContent().build());
     }
 }

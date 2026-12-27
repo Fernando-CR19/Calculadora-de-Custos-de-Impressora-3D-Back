@@ -4,10 +4,11 @@ import com.Geek3DShop.Calculadora_3D.energia.dto.EnergiaRequestDto;
 import com.Geek3DShop.Calculadora_3D.energia.dto.EnergiaResponseDto;
 import com.Geek3DShop.Calculadora_3D.energia.entity.Energia;
 import com.Geek3DShop.Calculadora_3D.energia.repository.EnergiaRepository;
-import com.Geek3DShop.Calculadora_3D.shared.exception.ResourceNotFoundException;
 import com.Geek3DShop.Calculadora_3D.usuario.entity.Usuario;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+
+import java.util.Optional;
 
 @Service
 public class EnergiaService {
@@ -40,11 +41,7 @@ public class EnergiaService {
     }
 
     @Transactional(readOnly = true)
-    public EnergiaResponseDto getEnergia(Usuario usuario) {
-        var energia = energiaRepository.findByUsuario(usuario).orElseThrow(
-                () -> new ResourceNotFoundException("A fatura de energia ainda não foi cadastrada")
-        );
-
-        return EnergiaResponseDto.from(energia);
+    public Optional<EnergiaResponseDto> getEnergia(Usuario usuario) {
+        return energiaRepository.findByUsuario(usuario).map(EnergiaResponseDto::from);
     }
 }
